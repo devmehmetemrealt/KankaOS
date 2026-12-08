@@ -6,6 +6,8 @@ ile gelir, normal sistem uygulamaları yerinde durur ve uygulama çekmecesinden 
 ## Derleme
 GitHub'a push et → Actions sekmesi → "Build APK" → Artifacts → `KankaOS-apk`.
 
+Repo kökünde `settings.gradle.kts`, `app/` ve `.github/` görünmeli (zip'in içindeki `KankaOS` klasörünün *içeriğini* yükle).
+
 ## Kurulum
 APK'yı telefona at, kur, Ayarlar → Uygulamalar → Varsayılan uygulamalar → Ana ekran uygulaması → Kanka OS.
 
