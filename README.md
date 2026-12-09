@@ -8,6 +8,14 @@ GitHub'a push et → Actions sekmesi → "Build APK" → Artifacts → `KankaOS-
 
 Repo kökünde `settings.gradle.kts`, `app/` ve `.github/` görünmeli (zip'in içindeki `KankaOS` klasörünün *içeriğini* yükle).
 
+## Özellikler (v0.2)
+- İlk açılışta One UI tarzı kurulum sihirbazı (karşılama, koşullar, izinler, kişiselleştirme, varsayılanlar, root)
+- Ana ekran: saat, selamlama, dock; yukarı kaydırınca parmağı takip eden animasyonlu uygulama çekmecesi
+- Vektör simgeler (gradyanlı uygulama kutucukları), basma/yaylanma animasyonları, ekran geçişleri
+- Telefon: kendi tuş takımı, son aramalar ve rehber; aramayı doğrudan başlatır (sistemin çevirici uygulaması açılmaz)
+- Kanka OS varsayılan telefon uygulaması yapılırsa gelen/giden arama ekranı da Kanka OS'un kendisi olur
+- Notlar, Hesap Makinesi (parantezli), Terminal (cd/geçmiş/hızlı komutlar), Ayarlar (vurgu rengi, roller, root)
+
 ## Kurulum
 APK'yı telefona at, kur, Ayarlar → Uygulamalar → Varsayılan uygulamalar → Ana ekran uygulaması → Kanka OS.
 
