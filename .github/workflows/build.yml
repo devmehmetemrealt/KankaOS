@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -26,17 +26,38 @@ jobs:
         with:
           gradle-version: "8.7"
 
+      # settings.gradle(.kts) dosyasını repoda nerede olursa olsun bulur.
+      # (Zip'i GitHub'a yüklerken fazladan bir klasör kalırsa bile çalışır.)
+      - name: Proje klasörünü bul
+        id: proj
+        run: |
+          f=$(find . -maxdepth 4 \( -name 'settings.gradle.kts' -o -name 'settings.gradle' \) -not -path './.git/*' | head -n 1)
+          if [ -z "$f" ]; then
+            echo "::error::settings.gradle.kts bulunamadı! Repo dosyaları:"
+            find . -maxdepth 3 -not -path './.git/*' | sort
+            exit 1
+          fi
+          dir=$(dirname "$f")
+          echo "Proje klasörü: $dir"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      - name: Projeleri listele (teşhis)
+        working-directory: ${{ steps.proj.outputs.dir }}
+        run: gradle projects --no-daemon
+
       - name: APK derle
-        run: gradle assembleDebug --no-daemon --stacktrace
+        working-directory: ${{ steps.proj.outputs.dir }}
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
           name: KankaOS-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: "**/build/outputs/apk/debug/*.apk"
+          if-no-files-found: error
 
       # v1.0 gibi bir tag atarsan APK otomatik GitHub Release'e eklenir.
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/debug/*.apk
+          files: "**/build/outputs/apk/debug/*.apk"
