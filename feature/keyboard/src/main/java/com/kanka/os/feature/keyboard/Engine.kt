@@ -22,7 +22,7 @@ data class KbState(
     val field: FieldKind = FieldKind.TEXT,
     val actionLabel: String = "↵",
     val suggestions: List<String> = emptyList(),
-) { val sensitive: Boolean get() = field == FieldKind.PASSWORD }
+) { val sensitive: Boolean get() = this.field == FieldKind.PASSWORD }
 
 /** IME'nin metin mantığı: composing, shift, otomatik büyük harf, öneriler, enter/action. UI'dan bağımsızdır. */
 class KeyboardEngine(
