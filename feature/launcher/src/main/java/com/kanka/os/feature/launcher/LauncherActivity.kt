@@ -12,10 +12,27 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kanka.os.core.common.CrashReporter
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
@@ -34,6 +51,7 @@ class LauncherActivity : ComponentActivity() {
     private val vm: LauncherViewModel by viewModels()
     @Inject lateinit var roles: RoleHelper
     private var homeHeld by mutableStateOf(true)
+    private var crash by mutableStateOf<String?>(null)
     private var pendingWidget = -1
 
     private val roleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -57,9 +75,30 @@ class LauncherActivity : ComponentActivity() {
                     )
                     AnimatedVisibility(
                         open,
-                        enter = slideInVertically { it } + fadeIn(),
-                        exit = slideOutVertically { it } + fadeOut(),
+                        enter = slideInVertically(tween(340)) { it / 2 } + fadeIn(tween(260)) + scaleIn(tween(340), initialScale = 0.94f),
+                        exit = slideOutVertically(tween(280)) { it / 2 } + fadeOut(tween(220)) + scaleOut(tween(280), targetScale = 0.94f),
                     ) { DrawerScreen(vm, ui) }
+                }
+                crash?.let { report ->
+                    AlertDialog(
+                        onDismissRequest = {},
+                        title = { Text("Önceki çökme / hata raporu") },
+                        text = {
+                            Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+                                Text(report.take(4000), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                getSystemService(ClipboardManager::class.java)
+                                    .setPrimaryClip(ClipData.newPlainText("Kanka çökme raporu", report))
+                                Toast.makeText(this@LauncherActivity, "Kopyalandı. Sohbete yapıştır.", Toast.LENGTH_SHORT).show()
+                            }) { Text("Kopyala") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { CrashReporter.clear(this@LauncherActivity); crash = null }) { Text("Kapat") }
+                        },
+                    )
                 }
             }
         }
@@ -67,7 +106,11 @@ class LauncherActivity : ComponentActivity() {
 
     override fun onStart() { super.onStart(); vm.widgetHost.host.startListening() }
     override fun onStop() { super.onStop(); vm.widgetHost.host.stopListening() }
-    override fun onResume() { super.onResume(); homeHeld = roles.held(Roles.HOME) }
+    override fun onResume() {
+        super.onResume()
+        homeHeld = roles.held(Roles.HOME)
+        crash = CrashReporter.read(this)
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

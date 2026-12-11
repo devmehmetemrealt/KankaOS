@@ -1,6 +1,9 @@
 package com.kanka.os.feature.launcher
 
+import android.app.ActivityOptions
 import android.appwidget.AppWidgetHost
+import android.os.Bundle
+import android.view.View
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -18,6 +21,8 @@ import android.service.notification.StatusBarNotification
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import android.widget.Toast
+import com.kanka.os.core.common.CrashReporter
 import com.kanka.os.core.common.Nav
 import com.kanka.os.core.model.AppEntry
 import dagger.hilt.android.AndroidEntryPoint
@@ -57,14 +62,21 @@ class AppRepository @Inject constructor(@ApplicationContext private val ctx: Con
         .filter { !(it.applicationInfo.packageName == ctx.packageName && it.componentName.className == Nav.LAUNCHER) }
         .map { AppEntry(it.label.toString(), it.applicationInfo.packageName, it.componentName.className) }
 
-    fun launch(e: AppEntry) {
+    fun launch(e: AppEntry, options: Bundle? = null) {
+        val cn = ComponentName(e.pkg, e.cls)
+        val intent = if (e.pkg == ctx.packageName) {
+            // Kendi uygulamalarımız: LAUNCHER intent'i yerine doğrudan açık intent (ayrı görevde açılır).
+            Intent().setComponent(cn).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        } else {
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(cn)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        }
         try {
-            ctx.startActivity(
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-                    .setComponent(ComponentName(e.pkg, e.cls))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-            )
-        } catch (_: Exception) {}
+            ctx.startActivity(intent, options)
+        } catch (ex: Exception) {
+            CrashReporter.record(ctx, ex, "AÇILAMADI ${e.cls}")
+            Toast.makeText(ctx, "Açılamadı: ${ex.javaClass.simpleName} ${ex.message.orEmpty().take(80)}", Toast.LENGTH_LONG).show()
+        }
     }
 
     /** Uzun basma kısayolları sadece varsayılan launcher iken döner. */
@@ -131,5 +143,22 @@ object IconLoader {
             d.setBounds(0, 0, px, px); d.draw(c)
         }
         return bmp
+    }
+}
+
+/** Dokunulan ikonun ekran koordinatını saklar; uygulama o ikondan büyüyerek açılır. */
+object LaunchAnim {
+    private var view: View? = null
+    private var rect: androidx.compose.ui.geometry.Rect? = null
+
+    fun set(v: View, r: androidx.compose.ui.geometry.Rect) { view = v; rect = r }
+
+    fun take(): Bundle? {
+        val v = view; val r = rect
+        view = null; rect = null
+        if (v == null || r == null) return null
+        return ActivityOptions.makeScaleUpAnimation(
+            v, r.left.toInt(), r.top.toInt(), r.width.toInt().coerceAtLeast(1), r.height.toInt().coerceAtLeast(1),
+        ).toBundle()
     }
 }

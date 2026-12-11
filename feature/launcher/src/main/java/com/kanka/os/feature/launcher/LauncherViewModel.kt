@@ -62,7 +62,7 @@ class LauncherViewModel @Inject constructor(
     fun setDrawer(open: Boolean) { drawerOpen.value = open; if (!open) query.value = "" }
 
     fun launch(e: AppEntry) {
-        repo.launch(e)
+        repo.launch(e, LaunchAnim.take())
         setDrawer(false)
         viewModelScope.launch { settings.incrementLaunch(e.key) }
     }

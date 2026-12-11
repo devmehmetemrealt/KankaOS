@@ -63,7 +63,7 @@ fun HomeScreen(
     val iconSize = (52 * prefs.iconScalePct / 100f).dp
 
     Column(
-        Modifier.fillMaxSize().background(Color(0x40000000)).statusBarsPadding()
+        Modifier.fillMaxSize().background(Color(0x55000000)).statusBarsPadding()
             .pointerInput(Unit) {
                 var dy = 0f
                 detectVerticalDragGestures(

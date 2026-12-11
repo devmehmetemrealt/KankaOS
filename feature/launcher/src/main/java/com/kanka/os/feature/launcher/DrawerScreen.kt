@@ -1,6 +1,11 @@
 package com.kanka.os.feature.launcher
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.Alignment
+import com.kanka.os.core.designsystem.kankaClick
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -42,12 +47,29 @@ fun DrawerScreen(vm: LauncherViewModel, ui: LauncherUi) {
             folders.forEach { f -> add("Klasör: ${f.name}" to { vm.addToFolder(f.id, e) }) }
             add("Gizle" to { vm.hide(e) })
         }
-        AppCell(e, prefs.iconShape, iconSize, ui.badges[e.pkg] ?: 0, { vm.shortcutRows(e) }, acts) { vm.launch(e) }
+        AppCell(e, prefs.iconShape, iconSize, ui.badges[e.pkg] ?: 0, { vm.shortcutRows(e) }, acts,
+            labelColor = MaterialTheme.colorScheme.onBackground) { vm.launch(e) }
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.97f)).statusBarsPadding()) {
-        Text("Uygulamalar", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 24.dp, top = 28.dp, bottom = 8.dp))
+        // Başlık satırı: "Kapat" düğmesi + bu satırdan aşağı kaydırınca çekmece kapanır.
+        Row(
+            Modifier.fillMaxWidth().pointerInput(Unit) {
+                var dy = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { dy = 0f },
+                    onDragEnd = { if (dy > 100f) vm.setDrawer(false) },
+                    onVerticalDrag = { _, d -> dy += d },
+                )
+            }.padding(start = 24.dp, top = 20.dp, end = 12.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Uygulamalar", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+            Text("⌄ Kapat", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape)
+                    .kankaClick { vm.setDrawer(false) }.padding(horizontal = 16.dp, vertical = 12.dp))
+        }
         Box(Modifier.weight(1f)) {
             if (prefs.drawerMode == DrawerMode.VERTICAL) {
                 LazyVerticalGrid(GridCells.Fixed(prefs.cols), Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 8.dp)) {

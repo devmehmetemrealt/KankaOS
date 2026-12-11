@@ -28,6 +28,11 @@ import android.net.Uri
 import android.provider.Settings
 import com.kanka.os.core.designsystem.kankaClick
 import androidx.compose.foundation.Image
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
 
 fun shapeOf(s: IconShape) = when (s) {
     IconShape.CIRCLE -> CircleShape
@@ -58,15 +63,21 @@ fun AppCell(
     loadShortcuts: suspend () -> List<ShortcutRow>,
     actions: List<Pair<String, () -> Unit>>,
     showLabel: Boolean = true,
+    labelColor: Color = Color.White,
     onClick: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    val view = LocalView.current
+    var bounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var open by remember { mutableStateOf(false) }
     var sc by remember { mutableStateOf(emptyList<ShortcutRow>()) }
     LaunchedEffect(open) { if (open) sc = loadShortcuts() }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.clip(RoundedCornerShape(16.dp)).kankaClick(onLong = { open = true }, onClick = onClick).padding(6.dp),
+            Modifier.onGloballyPositioned { bounds = it.boundsInWindow() }
+                .clip(RoundedCornerShape(16.dp))
+                .kankaClick(onLong = { open = true }, onClick = { bounds?.let { LaunchAnim.set(view, it) }; onClick() })
+                .padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box {
@@ -76,8 +87,12 @@ fun AppCell(
                 )
             }
             if (showLabel) Text(
-                e.label, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.White,
-                style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp),
+                e.label, maxLines = 1, overflow = TextOverflow.Ellipsis, color = labelColor,
+                // Beyaz etiket (ana ekran) parlak duvar kağıdında da okunsun diye gölge alır.
+                style = MaterialTheme.typography.labelSmall.copy(
+                    shadow = if (labelColor == Color.White) Shadow(Color(0xCC000000), Offset(0f, 1.5f), 8f) else null,
+                ),
+                modifier = Modifier.padding(top = 4.dp),
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

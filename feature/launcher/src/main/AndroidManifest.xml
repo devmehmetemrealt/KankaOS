@@ -9,6 +9,7 @@
             android:exported="true"
             android:label="Kanka Ana Ekran"
             android:launchMode="singleTask"
+            android:taskAffinity=""
             android:stateNotNeeded="true"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Kanka.Home">

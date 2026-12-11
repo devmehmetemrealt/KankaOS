@@ -1,6 +1,15 @@
 package com.kanka.os.core.designsystem
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -41,10 +50,21 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.kankaClick(onLong: (() -> Unit)? = null, onClick: () -> Unit): Modifier = composed {
     val h = LocalHapticFeedback.current
-    combinedClickable(
-        onClick = onClick,
-        onLongClick = onLong?.let { f -> { h.performHapticFeedback(HapticFeedbackType.LongPress); f() } },
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    // Basınca yaylanarak küçülür, bırakınca geri gelir (One UI hissi).
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "press",
     )
+    graphicsLayer { scaleX = scale; scaleY = scale }
+        .combinedClickable(
+            interactionSource = source,
+            indication = LocalIndication.current,
+            onClick = onClick,
+            onLongClick = onLong?.let { f -> { h.performHapticFeedback(HapticFeedbackType.LongPress); f() } },
+        )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
